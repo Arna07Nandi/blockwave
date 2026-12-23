@@ -1,6 +1,6 @@
 /* Blockwave service worker: lets the game run offline after the first visit. */
 
-const CACHE = 'blockwave-v3';
+const CACHE = 'blockwave-v4';
 const FILES = [
   './',
   'index.html',

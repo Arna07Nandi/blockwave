@@ -1,9 +1,10 @@
 :root {
-  --bg1: #080c18;
-  --bg2: #131a2e;
-  --ink: #e8eefc;
-  --muted: #7e8cae;
-  --accent: #22d3ee;
+  --bg1: #0f172a;
+  --bg2: #1e293b;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #f59e0b;
+  --accent-2: #2dd4bf;
 }
 
 * { box-sizing: border-box; }
@@ -16,8 +17,8 @@ html, body {
 body {
   margin: 0;
   background:
-    radial-gradient(900px 600px at 50% -10%, #1d2a55 0%, rgba(29, 42, 85, 0) 60%),
-    radial-gradient(700px 500px at 92% 112%, #2a1440 0%, rgba(42, 20, 64, 0) 60%),
+    radial-gradient(800px 500px at 30% -5%, rgba(45, 212, 191, 0.12) 0%, transparent 60%),
+    radial-gradient(700px 500px at 95% 105%, rgba(245, 158, 11, 0.10) 0%, transparent 60%),
     linear-gradient(180deg, var(--bg1), var(--bg2));
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -41,6 +42,20 @@ body {
   padding: calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
   width: 100%;
   max-width: 484px;
+  perspective: 900px;
+  perspective-origin: 50% 40%;
+}
+
+.board-wrap {
+  transform: rotateX(6deg);
+  transform-style: preserve-3d;
+  transform-origin: center bottom;
+  transition: transform 200ms ease;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45));
+}
+
+body.dragging .board-wrap {
+  transform: rotateX(2deg);
 }
 
 body.dragging {
@@ -102,7 +117,9 @@ body.dragging {
   font-variant-numeric: tabular-nums;
 }
 
-.stat:first-child .value { color: var(--accent); }
+.stat:first-child .value { color: var(--accent-2); }
+
+.stat .value { text-shadow: 0 1px 0 rgba(0,0,0,0.4); }
 
 #game {
   display: block;
@@ -117,6 +134,33 @@ body.dragging {
   color: var(--muted);
   text-align: center;
   max-width: 300px;
+}
+
+.combo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  text-shadow: 0 2px 0 rgba(0,0,0,0.5), 0 0 24px rgba(245,158,11,0.6);
+  opacity: 0;
+  transition: opacity 200ms ease, transform 200ms ease;
+  z-index: 5;
+}
+
+.combo.show {
+  opacity: 1;
+  animation: comboPop 420ms ease-out;
+}
+
+@keyframes comboPop {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
 @media (max-height: 600px) {
