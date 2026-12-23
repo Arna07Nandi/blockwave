@@ -5,18 +5,19 @@
   const ctx = canvas.getContext('2d');
   const scoreEl = document.getElementById('score');
   const bestEl = document.getElementById('best');
+  const comboEl = document.getElementById('combo');
 
   const ROWS = 8;
   const COLS = 8;
 
   const COLORS = [
-    ['#22d3ee', '#0e7490'],
-    ['#a78bfa', '#6d28d9'],
-    ['#f472b6', '#be185d'],
+    ['#2dd4bf', '#0f766e'],
+    ['#818cf8', '#4338ca'],
+    ['#fb7185', '#be123c'],
     ['#fbbf24', '#b45309'],
-    ['#4ade80', '#15803d'],
+    ['#34d399', '#047857'],
     ['#38bdf8', '#0369a1'],
-    ['#fb7185', '#be123c']
+    ['#a78bfa', '#6d28d9']
   ];
 
   const SHAPES = [
@@ -63,6 +64,9 @@
   let revivesLeft = 1;
   let adOpen = false;
   let overButtons = null;
+  let combo = 0;
+  let comboTimer = 0;
+  let bestCombo = Number(localStorage.getItem('blockwave_bestcombo') || 0);
 
   let W = 0, H = 0, cell = 0, boardX = 0, boardY = 0, boardSize = 0;
   let trayY = 0, trayH = 0, trayCell = 0, slotW = 0;
@@ -114,13 +118,13 @@
         return on;
       },
       place() {
-        tone(360, 0.09, { to: 470, vol: 0.09 });
+        tone(420, 0.08, { to: 560, vol: 0.07 });
       },
       clear(lines) {
-        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const notes = [392, 523.25, 659.25, 783.99];
         const n = Math.min(notes.length, lines + 1);
         for (let i = 0; i < n; i++) {
-          tone(notes[i], 0.16, { vol: 0.09, delay: i * 0.06 });
+          tone(notes[i], 0.14, { vol: 0.07, delay: i * 0.05 });
         }
       },
       gameOver() {
@@ -222,6 +226,8 @@
     shake = 0;
     revivesLeft = 1;
     overButtons = null;
+    combo = 0;
+    comboTimer = 0;
     scoreEl.textContent = '0';
     bestEl.textContent = String(best);
     refill();
@@ -417,10 +423,22 @@
 
     const lines = clearLines();
     if (lines > 0) {
-      score += lines * lines * 100;
-      shake = Math.min(14, 5 + lines * 4);
+      combo += 1;
+      comboTimer = 2200;
+      const mult = Math.min(4, 1 + (combo - 1) * 0.5);
+      score += Math.round(lines * lines * 100 * mult);
+      shake = Math.min(16, 5 + lines * 4);
       Sound.clear(lines);
       buzz(lines > 1 ? [12, 30, 20] : 14);
+      showCombo(combo, mult);
+      if (combo > bestCombo) {
+        bestCombo = combo;
+        try { localStorage.setItem('blockwave_bestcombo', String(bestCombo)); } catch (_) {}
+      }
+    } else {
+      combo = 0;
+      comboTimer = 0;
+      hideCombo();
     }
 
     if (score > best) {
@@ -512,6 +530,23 @@
     el.classList.add('bump');
   }
 
+  function showCombo(n, mult) {
+    if (!comboEl) return;
+    comboEl.textContent = n > 1 ? (n + 'x COMBO  x' + mult.toFixed(1)) : '';
+    if (n > 1) {
+      comboEl.classList.remove('show');
+      void comboEl.offsetWidth;
+      comboEl.classList.add('show');
+    } else {
+      comboEl.classList.remove('show');
+    }
+  }
+
+  function hideCombo() {
+    if (!comboEl) return;
+    comboEl.classList.remove('show');
+  }
+
   function cellX(c) { return boardX + c * cell; }
   function cellY(r) { return boardY + r * cell; }
 
@@ -550,9 +585,14 @@
     ctx.fillStyle = g;
     ctx.fill();
 
-    ctx.globalAlpha = alpha * 0.3;
-    roundRect(bx + s * 0.16, by + s * 0.13, s * 0.68, s * 0.2, s * 0.1);
+    ctx.globalAlpha = alpha * 0.32;
+    roundRect(bx + s * 0.14, by + s * 0.12, s * 0.72, s * 0.22, s * 0.1);
     ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    ctx.globalAlpha = alpha * 0.35;
+    roundRect(bx + s * 0.06, by + s * 0.78, s * 0.88, s * 0.16, s * 0.08);
+    ctx.fillStyle = '#000000';
     ctx.fill();
 
     ctx.globalAlpha = 1;
@@ -578,6 +618,28 @@
         else drawBlock(x, y, cell, board[r][c]);
       }
     }
+  }
+
+  function drawNearMiss() {
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#f59e0b';
+    for (let r = 0; r < ROWS; r++) {
+      let empty = 0;
+      for (let c = 0; c < COLS; c++) if (board[r][c] === -1) empty++;
+      if (empty === 1) {
+        roundRect(cellX(0), cellY(r) + cell * 0.04, boardSize, cell * 0.92, cell * 0.18);
+        ctx.fill();
+      }
+    }
+    for (let c = 0; c < COLS; c++) {
+      let empty = 0;
+      for (let r = 0; r < ROWS; r++) if (board[r][c] === -1) empty++;
+      if (empty === 1) {
+        roundRect(cellX(c) + cell * 0.04, cellY(0), cell * 0.92, boardSize, cell * 0.18);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawGhost() {
@@ -680,6 +742,14 @@
     }
 
     if (shake > 0) shake = Math.max(0, shake - dt * 0.035);
+
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) {
+        combo = 0;
+        hideCombo();
+      }
+    }
   }
 
   function drawParticles() {
@@ -724,9 +794,17 @@
     ctx.font = '700 10px ui-sans-serif, system-ui, sans-serif';
     ctx.fillText('SCORE', W / 2, mid + 18);
 
-    ctx.fillStyle = '#22d3ee';
+    ctx.fillStyle = '#2dd4bf';
     ctx.font = '800 42px ui-sans-serif, system-ui, sans-serif';
     ctx.fillText(String(score), W / 2, mid + 58);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+    if (score >= best && score > 0) {
+      ctx.fillText('NEW BEST', W / 2, mid + 74);
+    } else if (best > score) {
+      ctx.fillText((best - score) + ' TO BEAT BEST', W / 2, mid + 74);
+    }
 
     const bw = Math.min(220, W - 40);
     const bh = 44;
@@ -745,9 +823,9 @@
 
   function drawButton(x, y, w, h, label, primary) {
     roundRect(x, y, w, h, h / 2);
-    ctx.fillStyle = primary ? '#22d3ee' : 'rgba(255,255,255,0.12)';
+    ctx.fillStyle = primary ? '#f59e0b' : 'rgba(255,255,255,0.10)';
     ctx.fill();
-    ctx.fillStyle = primary ? '#071019' : '#e8eefc';
+    ctx.fillStyle = primary ? '#1a1200' : '#e8eefc';
     ctx.font = '800 13px ui-sans-serif, system-ui, sans-serif';
     ctx.fillText(label, x + w / 2, y + h / 2 + 4.6);
     return { x, y, w, h };
@@ -760,6 +838,7 @@
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
     drawBoard();
+    drawNearMiss();
     drawGhost();
     drawTray(now);
     drawDrag();
