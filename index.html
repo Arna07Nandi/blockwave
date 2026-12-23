@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Blockwave: drag blocks onto the grid. Fill a full row or column to clear it.">
+<title>Blockwave</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blockwave">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="brand"><span>BLOCKWAVE</span><button id="sound" class="sound" type="button" aria-label="Toggle sound" aria-pressed="true">🔊</button></div>
+    <div class="stats">
+      <div class="stat"><span class="label">SCORE</span><span id="score" class="value">0</span></div>
+      <div class="stat"><span class="label">BEST</span><span id="best" class="value">0</span></div>
+    </div>
+  </header>
+
+  <canvas id="game" aria-label="Blockwave game board. Drag a block from the tray onto the grid."></canvas>
+
+  <p class="hint">Drag a block onto the grid. Fill a full row or column to clear it.</p>
+</div>
+
+<div id="ad" class="ad" hidden>
+  <div class="ad-card">
+    <p class="ad-label">REWARDED AD</p>
+    <p class="ad-count" id="ad-count">3</p>
+    <p class="ad-note">Demo ad. Replace with your ad network.</p>
+  </div>
+</div>
+
+<script src="game.js"></script>
+<script>
+  // Install the app shell, so the game opens offline.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
